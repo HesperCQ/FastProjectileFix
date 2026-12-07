@@ -9,3 +9,13 @@ To build your own jar from the sourcecode:
 
 After that you can find the generated .jar file at following location:
 "./FastProjectileFix/build/libs/fastprojectilefix-##Version Number##.jar" 
+
+
+
+After switching minecraft / forge version: (probably some duplicate steps)
+
+.\gradlew.bat --stop
+.\gradlew.bat clean
+.\gradlew.bat genVSCodeRuns
+.\gradlew.bat 
+.\gradlew.bat build

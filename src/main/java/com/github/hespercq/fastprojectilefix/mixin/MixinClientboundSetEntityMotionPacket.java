@@ -10,15 +10,18 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import io.netty.buffer.ByteBuf;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.util.Mth;
 
-@Mixin(value = ClientboundSetEntityMotionPacket.class, priority = 2000)
+@Mixin(value = ClientboundSetEntityMotionPacket.class, priority = 50000) // Use high priority to make sure our
+																			// constructor injector is applied last
+																			// (called first)
 public class MixinClientboundSetEntityMotionPacket {
 
 	// Using int instead of short, keeping same precision makes this the new cap
-	public static final double MAX_DELTA_MOTION_COMPONENT = 268.4D;
+	private static final double MAX_DELTA_MOTION_COMPONENT = 268.4D;
 
 	@Shadow
 	@Final
@@ -57,18 +60,18 @@ public class MixinClientboundSetEntityMotionPacket {
 	// ===========================================================================================
 
 	// Redirect first 3 writeShort(): writeInt()
-	@Redirect(method = "write", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/FriendlyByteBuf;writeShort(I)Lnet/minecraft/network/FriendlyByteBuf;", ordinal = 0))
-	private FriendlyByteBuf writeXAInt(FriendlyByteBuf buffer, int value) {
+	@Redirect(method = "write", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/FriendlyByteBuf;writeShort(I)Lio/netty/buffer/ByteBuf;", ordinal = 0))
+	private ByteBuf writeXAInt(FriendlyByteBuf buffer, int value) {
 		return buffer.writeInt(value);
 	}
 
-	@Redirect(method = "write", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/FriendlyByteBuf;writeShort(I)Lnet/minecraft/network/FriendlyByteBuf;", ordinal = 1))
-	private FriendlyByteBuf writeYAInt(FriendlyByteBuf buffer, int value) {
+	@Redirect(method = "write", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/FriendlyByteBuf;writeShort(I)Lio/netty/buffer/ByteBuf;", ordinal = 1))
+	private ByteBuf writeYAInt(FriendlyByteBuf buffer, int value) {
 		return buffer.writeInt(value);
 	}
 
-	@Redirect(method = "write", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/FriendlyByteBuf;writeShort(I)Lnet/minecraft/network/FriendlyByteBuf;", ordinal = 2))
-	private FriendlyByteBuf writeZAInt(FriendlyByteBuf buffer, int value) {
+	@Redirect(method = "write", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/FriendlyByteBuf;writeShort(I)Lio/netty/buffer/ByteBuf;", ordinal = 2))
+	private ByteBuf writeZAInt(FriendlyByteBuf buffer, int value) {
 		return buffer.writeInt(value);
 	}
 
@@ -94,9 +97,8 @@ public class MixinClientboundSetEntityMotionPacket {
 		return 0;
 	}
 
-	// Inject after za field assignment: Read ints instead of shorts overriding
-	// fields
-	@Inject(method = "<init>(Lnet/minecraft/network/FriendlyByteBuf;)V", at = @At(value = "FIELD", target = "Lnet/minecraft/network/protocol/game/ClientboundSetEntityMotionPacket;za:I", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER))
+	// Inject on return: Read ints instead of shorts, overriding fields
+	@Inject(method = "<init>(Lnet/minecraft/network/FriendlyByteBuf;)V", at = @At("RETURN"))
 	private void readCustomInts(FriendlyByteBuf buffer, CallbackInfo ci) {
 		this.xa = buffer.readInt();
 		this.ya = buffer.readInt();
