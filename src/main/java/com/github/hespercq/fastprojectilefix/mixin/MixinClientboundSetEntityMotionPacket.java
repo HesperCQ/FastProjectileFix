@@ -1,6 +1,5 @@
 package com.github.hespercq.fastprojectilefix.mixin;
 
-import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -21,7 +20,7 @@ import net.minecraft.util.Mth;
 public class MixinClientboundSetEntityMotionPacket {
 
 	// Using int instead of short, keeping same precision makes this the new cap
-	private static final double MAX_DELTA_MOTION_COMPONENT = 268.4D;
+	private static final double MAX_DELTA_MOTION_COMPONENT = 268.0D;
 
 	@Shadow
 	@Final
